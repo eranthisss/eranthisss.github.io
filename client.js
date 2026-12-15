@@ -86,7 +86,7 @@ for (const link of document.querySelectorAll('[data-player]')) {
       if (!isVisible()) control(false)
       player.removeAttribute('tabindex')
       const service = vimeo ? 'Vimeo' : 'YouTube'
-      link.textContent = (document.documentElement.lang === 'ru' ? 'Открыть на ' : 'Watch on ') + service
+      link.textContent = (document.documentElement.lang === 'ru' ? 'Открыть на\u00a0' : 'Watch on\u00a0') + service
       link.removeAttribute('aria-label')
       container.after(link)
       if (!automatic && isVisible()) player.focus({preventScroll:true})
@@ -151,7 +151,6 @@ if (gallery) {
     return {column, cycle:cycles[i], direction:i ? -1 : 1, observer}
   })
   let frame
-  let over = false
   let previous
 
   function layout() {
@@ -194,6 +193,8 @@ if (gallery) {
       const {column, direction, height} = track
       if (!height) continue
       const speed = direction * height / (mobile.matches ? 142 : 109)
+      // Follow manual scrolling without losing fractional animation steps to pixel rounding.
+      if (Math.abs(column.scrollTop - track.y) > 1) track.y = column.scrollTop
       track.y = wrap(track.y + speed * elapsed, height)
       column.scrollTop = track.y
     }
@@ -203,15 +204,13 @@ if (gallery) {
   function update() {
     cancelAnimationFrame(frame)
     pause.textContent = paused ? pause.dataset.play : pauseLabel
-    if (paused || over || reduced.matches || document.hidden || gallery.matches(':focus-within')) return
+    if (paused || reduced.matches || document.hidden || gallery.matches(':focus-within')) return
     for (const track of tracks) track.y = track.column.scrollTop
     previous = undefined
     frame = requestAnimationFrame(tick)
   }
 
   pause.onclick = () => { paused = !paused; update() }
-  gallery.onpointerenter = event => { over = event.pointerType === 'mouse'; update() }
-  gallery.onpointerleave = () => { over = false; update() }
   gallery.onpointerdown = event => {
     if (event.pointerType !== 'mouse') { paused = true; update() }
   }
